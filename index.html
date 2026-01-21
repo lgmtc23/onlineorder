@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Movie Theater Concessions</title>
+
+<style>
+body {
+  font-family: Arial, sans-serif;
+  background: #0f172a;
+  color: white;
+  padding: 15px;
+}
+
+h1 {
+  text-align: center;
+  color: #facc15;
+  margin-bottom: 5px;
+}
+
+.notice {
+  text-align: center;
+  color: red;
+  font-weight: bold;
+  margin-bottom: 15px;
+}
+
+form {
+  max-width: 650px;
+  margin: auto;
+  background: #020617;
+  padding: 15px;
+  border-radius: 12px;
+}
+
+input, button, select {
+  width: 100%;
+  padding: 12px;
+  margin: 6px 0;
+  border-radius: 8px;
+  border: none;
+  font-size: 16px;
+}
+
+button {
+  background: #facc15;
+  color: black;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #eab308;
+}
+
+.category {
+  margin-top: 15px;
+}
+
+.food-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+}
+
+.butter-box {
+  text-align: center;
+  color: #facc15;
+  font-weight: bold;
+  margin-bottom: 10px;
+}
+
+.hidden {
+  display: none;
+}
+
+#orderMessage {
+  text-align: center;
+  font-size: 18px;
+  font-weight: bold;
+  margin-top: 15px;
+  color: #22c55e;
+}
+
+#adminSection {
+  max-width: 750px;
+  margin: 40px auto;
+  background: #020617;
+  padding: 15px;
+  border-radius: 12px;
+}
+
+#orders {
+  background: #020617;
+  padding: 10px;
+  border-radius: 8px;
+  margin-bottom: 15px;
+}
+
+.order {
+  border-bottom: 1px solid #334155;
+  padding: 10px 0;
+}
+
+.admin-food {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 0;
+}
+
+.out {
+  color: red;
+  text-decoration: line-through;
+}
+</style>
+</head>
+
+<body>
+
+<h1>🍿 Concessions Order</h1>
+<div class="notice">Your Food Will Be Delivered to Your Seat</div>
+
+<form id="orderForm">
+  <input type="text" id="name" placeholder="Your Name" required>
+  <input type="text" id="seat" placeholder="Seat Number" required>
+  <input type="text" id="movie" placeholder="Movie Name" required>
+
+  <div class="category">
+    <h2>Snacks ($2 each)</h2>
+    <div id="snacks"></div>
+  </div>
+
+  <div id="butterBox" class="butter-box hidden">
+    <label><input type="checkbox" id="butter"> Add Butter to Popcorn</label>
+  </div>
+
+  <div class="category">
+    <h2>Sweets ($1 each)</h2>
+    <div id="sweets"></div>
+  </div>
+
+  <div class="category">
+    <h2>Drinks ($2 each)</h2>
+    <div id="drinks"></div>
+  </div>
+
+  <button type="submit">Submit Order</button>
+</form>
+
+<div id="orderMessage" class="hidden"></div>
+
+<hr>
+
+<div id="adminSection">
+  <h2>🔒 Admin</h2>
+  <input type="password" id="adminPass" placeholder="Admin Password">
+  <button id="loginBtn">Login</button>
+
+  <div id="adminPanel" class="hidden">
+    <h2>📦 Orders</h2>
+    <div id="orders"></div>
+
+    <hr>
+
+    <h2>⚙️ Manage Foods</h2>
+    <input type="text" id="newFoodName" placeholder="Food name">
+    <select id="newFoodCategory">
+      <option value="snacks">Snacks</option>
+      <option value="sweets">Sweets</option>
+      <option value="drinks">Drinks</option>
+    </select>
+    <button id="addFoodBtn">Add Food</button>
+
+    <div id="adminFoods"></div>
+  </div>
+</div>
+
+<script>
+/* =======================
+   CONFIG
+======================= */
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbygWIma2PK-Igu0tqucXEwRE2TJbvraKjQYr-y-z-SR4jqoqVz-6EjbyuAZras9akpr3Q/exec";
+const ADMIN_PASSWORD = "LucaLoo01";
+
+/* =======================
+   DATA
+======================= */
+let foods = [
+  { name: "Beef Stick", category: "snacks", inStock: true },
+  { name: "Popcorn", category: "snacks", inStock: true },
+  { name: "Marshmallows", category: "sweets", inStock: true },
+  { name: "Chocolate", category: "sweets", inStock: true },
+  { name: "Lollipops", category: "sweets", inStock: true },
+  { name: "Coke", category: "drinks", inStock: true },
+  { name: "Ginger Ale", category: "drinks", inStock: true },
+  { name: "Sparkling Water", category: "drinks", inStock: true }
+];
+
+/* =======================
+   ELEMENTS
+======================= */
+const snacksDiv = document.getElementById("snacks");
+const sweetsDiv = document.getElementById("sweets");
+const drinksDiv = document.getElementById("drinks");
+const butterBox = document.getElementById("butterBox");
+const orderForm = document.getElementById("orderForm");
+const orderMessage = document.getElementById("orderMessage");
+
+const adminPassInput = document.getElementById("adminPass");
+const loginBtn = document.getElementById("loginBtn");
+const adminPanel = document.getElementById("adminPanel");
+const ordersDiv = document.getElementById("orders");
+
+const newFoodName = document.getElementById("newFoodName");
+const newFoodCategory = document.getElementById("newFoodCategory");
+const addFoodBtn = document.getElementById("addFoodBtn");
+const adminFoodsDiv = document.getElementById("adminFoods");
+
+/* =======================
+   MENU RENDER
+======================= */
+function renderMenu() {
+  snacksDiv.innerHTML = "";
+  sweetsDiv.innerHTML = "";
+  drinksDiv.innerHTML = "";
+  butterBox.classList.add("hidden");
+
+  foods.forEach((food, i) => {
+    if (!food.inStock) return;
+
+    const div = document.createElement("div");
+    div.className = "food-item";
+    div.innerHTML = `
+      <label>
+        <input type="checkbox" class="food-check" data-index="${i}">
+        ${food.name}
+      </label>
+    `;
+
+    if (food.category === "snacks") snacksDiv.appendChild(div);
+    if (food.category === "sweets") sweetsDiv.appendChild(div);
+    if (food.category === "drinks") drinksDiv.appendChild(div);
+  });
+
+  document.querySelectorAll(".food-check").forEach(box => {
+    box.addEventListener("change", e => {
+      const food = foods[e.target.dataset.index];
+      if (food.name === "Popcorn") {
+        butterBox.classList.toggle("hidden", !e.target.checked);
+      }
+    });
+  });
+}
+
+/* =======================
+   ORDER SUBMIT
+======================= */
+orderForm.addEventListener("submit", e => {
+  e.preventDefault();
+
+  const name = document.getElementById("name").value.trim();
+  const seat = document.getElementById("seat").value.trim();
+  const movie = document.getElementById("movie").value.trim();
+
+  let total = 0;
+  let items = [];
+
+  document.querySelectorAll(".food-check:checked").forEach(box => {
+    const food = foods[box.dataset.index];
+    const price = food.category === "snacks" ? 2 : food.category === "sweets" ? 1 : 2;
+    total += price;
+
+    if (food.name === "Popcorn" && document.getElementById("butter").checked) {
+      items.push("Popcorn (Butter)");
+    } else {
+      items.push(food.name);
+    }
+  });
+
+  const order = {
+    action: "add",
+    name,
+    seat,
+    movie,
+    items,
+    total
+  };
+
+  fetch(SCRIPT_URL, {
+    method: "POST",
+    body: JSON.stringify(order),
+    headers: { "Content-Type": "application/json" }
+  })
+  .then(res => res.json())
+  .then(() => {
+    orderMessage.textContent = `✅ Your all set! Please bring $${total} for food and $7 for the movie.`;
+    orderMessage.classList.remove("hidden");
+    orderForm.reset();
+    butterBox.classList.add("hidden");
+
+    if (!adminPanel.classList.contains("hidden")) {
+      fetchOrders();
+    }
+  });
+});
+
+/* =======================
+   ADMIN LOGIN
+======================= */
+loginBtn.addEventListener("click", () => {
+  if (adminPassInput.value === ADMIN_PASSWORD) {
+    adminPanel.classList.remove("hidden");
+    adminPassInput.value = "";
+    fetchOrders();
+    renderAdminFoods();
+  } else {
+    alert("Wrong password ❌");
+  }
+});
+
+/* =======================
+   FETCH ORDERS
+======================= */
+function fetchOrders() {
+  fetch(SCRIPT_URL)
+    .then(res => res.json())
+    .then(data => renderOrders(data));
+}
+
+function renderOrders(orders) {
+  ordersDiv.innerHTML = "";
+
+  if (!orders.length) {
+    ordersDiv.innerHTML = "<p>No orders yet.</p>";
+    return;
+  }
+
+  orders.forEach((o, i) => {
+    const div = document.createElement("div");
+    div.className = "order";
+    div.innerHTML = `
+      <strong>${o.name}</strong> — Seat ${o.seat}<br>
+      🎬 ${o.movie}<br>
+      🍽 ${o.items.join(", ")}<br>
+      💵 $${o.total}
+      <br><button class="deleteBtn" data-index="${i}">❌ Delete</button>
+    `;
+    ordersDiv.appendChild(div);
+  });
+
+  document.querySelectorAll(".deleteBtn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      if (!confirm("Delete this order?")) return;
+
+      fetch(SCRIPT_URL, {
+        method: "POST",
+        body: JSON.stringify({ action: "delete", rowIndex: btn.dataset.index }),
+        headers: { "Content-Type": "application/json" }
+      })
+      .then(res => res.json())
+      .then(() => fetchOrders());
+    });
+  });
+}
+
+/* =======================
+   ADMIN FOOD MANAGEMENT
+======================= */
+addFoodBtn.addEventListener("click", () => {
+  const name = newFoodName.value.trim();
+  const category = newFoodCategory.value;
+  if (!name) return;
+
+  foods.push({ name, category, inStock: true });
+  newFoodName.value = "";
+  renderMenu();
+  renderAdminFoods();
+});
+
+function renderAdminFoods() {
+  adminFoodsDiv.innerHTML = "";
+
+  foods.forEach((food, i) => {
+    const div = document.createElement("div");
+    div.className = "admin-food";
+    div.innerHTML = `
+      <span class="${food.inStock ? "" : "out"}">${food.name} (${food.category})</span>
+      <button data-index="${i}">
+        ${food.inStock ? "Out of Stock" : "Restock"}
+      </button>
+    `;
+    adminFoodsDiv.appendChild(div);
+  });
+
+  adminFoodsDiv.querySelectorAll("button").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const i = btn.dataset.index;
+      foods[i].inStock = !foods[i].inStock;
+      renderMenu();
+      renderAdminFoods();
+    });
+  });
+}
+
+/* =======================
+   INIT
+======================= */
+renderMenu();
+</script>
+
+</body>
+</html>
